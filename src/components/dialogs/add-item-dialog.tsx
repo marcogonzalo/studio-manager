@@ -650,17 +650,12 @@ export function AddItemDialog({
 
         if (user?.id) {
           try {
-            const { data: authUser } = await supabase.auth.getUser();
-            if (authUser?.user?.created_at) {
-              const { checkAndPushActivation7d } =
-                await import("@/lib/activation-tracker");
-              void checkAndPushActivation7d({
-                userId: user.id,
-                signupAt: new Date(authUser.user.created_at),
-              });
-            }
+            const { checkActivation7d } = await import(
+              "@/app/actions/check-activation"
+            );
+            void checkActivation7d();
           } catch {
-            // Silently skip activation check in test/mock environments
+            // Skip activation check if import fails (test environment)
           }
         }
 
