@@ -35,6 +35,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import { pushBudgetCreated } from "@/lib/gtm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Package, Plus, Search } from "lucide-react";
 import { CatalogProductSelectCard } from "@/components/catalog-product-select-card";
@@ -641,6 +642,27 @@ export function AddItemDialog({
           source,
           origin: submitOrigin,
         });
+
+        pushBudgetCreated({
+          source,
+          origin: submitOrigin,
+        });
+
+        if (user?.id) {
+          try {
+            const { data: authUser } = await supabase.auth.getUser();
+            if (authUser?.user?.created_at) {
+              const { checkAndPushActivation7d } =
+                await import("@/lib/activation-tracker");
+              void checkAndPushActivation7d({
+                userId: user.id,
+                signupAt: new Date(authUser.user.created_at),
+              });
+            }
+          } catch {
+            // Silently skip activation check in test/mock environments
+          }
+        }
 
         if (addAnother) {
           toast.success(t("toastLineAdded"));

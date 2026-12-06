@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/form";
 import { toast } from "sonner";
 import { trackUserEvent } from "@/app/actions/track-event";
+import { pushSupplierCreated } from "@/lib/gtm";
 import type { Supplier } from "@/types";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/components/auth-provider";
@@ -111,6 +112,24 @@ export function SupplierDialog({
         void trackUserEvent("supplier_created", {
           supplier_id: newSupplier.id,
         });
+
+        pushSupplierCreated();
+
+        if (user?.id) {
+          try {
+            const { data: authUser } = await supabase.auth.getUser();
+            if (authUser?.user?.created_at) {
+              const { checkAndPushActivation7d } =
+                await import("@/lib/activation-tracker");
+              void checkAndPushActivation7d({
+                userId: user.id,
+                signupAt: new Date(authUser.user.created_at),
+              });
+            }
+          } catch {
+            // Silently skip activation check in test/mock environments
+          }
+        }
 
         toast.success(t("toastCreated"));
         if (addAnother) {

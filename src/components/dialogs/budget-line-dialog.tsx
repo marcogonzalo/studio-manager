@@ -44,6 +44,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
 import { toast } from "sonner";
 import { trackUserEvent } from "@/app/actions/track-event";
+import { pushBudgetCreated } from "@/lib/gtm";
 import { CircleHelp, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { SupplierDialog } from "./supplier-dialog";
@@ -390,6 +391,28 @@ export function BudgetLineDialog({
           source: "manual",
           origin: submitOrigin,
         });
+
+        pushBudgetCreated({
+          source: "manual",
+          origin: submitOrigin,
+        });
+
+        if (user?.id) {
+          try {
+            const { data: authUser } = await supabase.auth.getUser();
+            if (authUser?.user?.created_at) {
+              const { checkAndPushActivation7d } =
+                await import("@/lib/activation-tracker");
+              void checkAndPushActivation7d({
+                userId: user.id,
+                signupAt: new Date(authUser.user.created_at),
+              });
+            }
+          } catch {
+            // Silently skip activation check in test/mock environments
+          }
+        }
+
         if (
           data.category !== "own_fees" &&
           typeof data.actual_amount === "number" &&
