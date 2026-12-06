@@ -650,9 +650,8 @@ export function AddItemDialog({
 
         if (user?.id) {
           try {
-            const { checkActivation7d } = await import(
-              "@/app/actions/check-activation"
-            );
+            const { checkActivation7d } =
+              await import("@/app/actions/check-activation");
             void checkActivation7d();
           } catch {
             // Skip activation check if import fails (test environment)
