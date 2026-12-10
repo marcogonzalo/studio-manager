@@ -1,9 +1,10 @@
 -- Aggregates-only function for weekly activation cohorts.
--- Returns signup_week, counts, and rates WITHOUT user identifiers.
+-- AI agent entrypoint: returns signup_week, counts, and rates WITHOUT user identifiers.
+-- Do NOT expose public.funnel_users (email/user_id) to agent credentials or model context.
 -- Authorized for service_role (or future dedicated read-only role).
 
 -- ---------------------------------------------------------------------------
--- Function: get_funnel_activation_weekly
+-- Function: get_funnel_activation_weekly (AI agent entrypoint)
 -- ---------------------------------------------------------------------------
 create or replace function public.get_funnel_activation_weekly()
 returns table (
@@ -65,8 +66,9 @@ grant execute on function public.get_funnel_activation_weekly() to service_role;
 -- Documentation
 -- ---------------------------------------------------------------------------
 comment on function public.get_funnel_activation_weekly() is
-  'Weekly signup cohorts (ISO week, Europe/Madrid) with primary 7d activation and fallback 30d counts.
-   Returns ONLY aggregates; no user_id, email, or other identifiers.
+  'AI agent entrypoint: weekly signup cohorts (ISO week, Europe/Madrid) with primary 7d
+   activation and fallback 30d counts. Safe for model context: aggregates only; no user_id,
+   email, or other identifiers. Prefer this over funnel_users for any agent tooling.
    
    Columns:
    - signup_week: Monday of ISO week (Europe/Madrid timezone)
@@ -80,7 +82,7 @@ comment on function public.get_funnel_activation_weekly() is
    - mature_30d: true when cohort is at least 37 days old (fallback window closed)
    
    Privacy: No PII. Excludes demo@veta.pro per funnel_users definition.
-   Source: public.funnel_users (service_role only).
+   Source: public.funnel_users (service_role only). Agents must NOT SELECT funnel_users.
    
    Caller considerations:
    - Small cohort sizes (< 10 signups/week) may reveal patterns about individual behavior;
@@ -88,8 +90,8 @@ comment on function public.get_funnel_activation_weekly() is
    - Primary and fallback are NOT mutually exclusive; do not sum activated_7d + fallback_30d.
    - Report rates only for mature cohorts when applicable.
    
-   Grant: service_role (default). For read-only analytics role, Marco can:
+   Grant: service_role (default). For read-only analytics / agent role, Marco can:
    1. Create a dedicated role: CREATE ROLE analytics_readonly NOLOGIN;
    2. Grant execute: GRANT EXECUTE ON FUNCTION public.get_funnel_activation_weekly() TO analytics_readonly;
    3. Create user with that role: CREATE USER analytics_user WITH PASSWORD ''...''; GRANT analytics_readonly TO analytics_user;
-   4. Use those credentials in a BI tool or Supabase SQL Editor (read-only connection).';
+   4. Use those credentials in a BI tool, agent runtime, or Supabase SQL Editor (read-only connection).';
