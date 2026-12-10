@@ -135,7 +135,7 @@ WHERE signup_week >= current_date - 30;
 
 1. **Week with zero signups** (unlikely but possible): rate columns should be null
 2. **Week with 100% activation**: rate should be 100.0
-3. **Week with users meeting both primary and fallback**: 
+3. **Week with users meeting both primary and fallback**:
    - activated_7d should count them once
    - fallback_30d should count them once
    - fallback_30d_only should NOT count them
