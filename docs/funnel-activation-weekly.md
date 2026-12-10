@@ -1,6 +1,6 @@
 # Manual Verification for `get_funnel_activation_weekly()`
 
-This document provides manual verification steps for the new analytics function.
+AI agent entrypoint for funnel activation. Returns **aggregates only** so agents never see `funnel_users` email/`user_id`.
 
 ## Prerequisites
 
@@ -147,8 +147,9 @@ After migration is applied to production:
 
 1. Run the function in Supabase SQL Editor (service role connection)
 2. Verify results match expected cohorts from internal analytics
-3. Share aggregate results with Growth team (never raw funnel_users)
+3. Share aggregate results with Growth / agents (never raw funnel_users)
 4. Consider creating a dedicated read-only role per the function's comment
+5. Agent tooling must call this RPC only — never `SELECT` from `funnel_users`
 
 ## Security Checklist
 
@@ -156,5 +157,6 @@ After migration is applied to production:
 - [ ] Public, anon, authenticated roles have NO execute privilege
 - [ ] Service_role has execute privilege
 - [ ] Function returns NO user_id, email, or other identifiers
+- [ ] Agents do not receive SELECT on `funnel_users`
 - [ ] Small cohort size consideration documented in comment
 - [ ] Demo account (demo@veta.pro) is excluded
