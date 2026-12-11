@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/form";
 import { toast } from "sonner";
 import { trackUserEvent } from "@/app/actions/track-event";
+import { pushSupplierCreated } from "@/lib/gtm";
 import type { Supplier } from "@/types";
 import { useEffect, useRef } from "react";
 import { useAuth } from "@/components/auth-provider";
@@ -111,6 +112,18 @@ export function SupplierDialog({
         void trackUserEvent("supplier_created", {
           supplier_id: newSupplier.id,
         });
+
+        pushSupplierCreated();
+
+        if (user?.id) {
+          try {
+            const { checkActivation7d } =
+              await import("@/app/actions/check-activation");
+            void checkActivation7d();
+          } catch {
+            // Skip activation check if import fails (test environment)
+          }
+        }
 
         toast.success(t("toastCreated"));
         if (addAnother) {

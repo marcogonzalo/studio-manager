@@ -44,6 +44,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
 import { toast } from "sonner";
 import { trackUserEvent } from "@/app/actions/track-event";
+import { pushBudgetCreated } from "@/lib/gtm";
 import { CircleHelp, Plus } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { SupplierDialog } from "./supplier-dialog";
@@ -390,6 +391,22 @@ export function BudgetLineDialog({
           source: "manual",
           origin: submitOrigin,
         });
+
+        pushBudgetCreated({
+          source: "manual",
+          origin: submitOrigin,
+        });
+
+        if (user?.id) {
+          try {
+            const { checkActivation7d } =
+              await import("@/app/actions/check-activation");
+            void checkActivation7d();
+          } catch {
+            // Skip activation check if import fails (test environment)
+          }
+        }
+
         if (
           data.category !== "own_fees" &&
           typeof data.actual_amount === "number" &&
