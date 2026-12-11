@@ -23,3 +23,4 @@ Test runner: SQL acceptance in local Supabase (`pnpm run db:push`)
 
 - L1: Original funnel_users_pseudo spec + negotiated deltas: date truncation, window bools from exact ts, hours buckets, requested_demo/opened_demo on users view, stuck_on expired, demo filter on leads, <= boundaries, SECURITY DEFINER triggers, grant wording, acceptance fallback wording, created_at on lead map, analytics_user SET in docs not NOLOGIN group.
 - L2: Implemented on `feat/funnel-users-pseudo`. Tightened grants: revoke ALL from service_role then GRANT SELECT only (Supabase defaults otherwise give ALL). Seeded local user/lead: stuck_on=`primary_no_budget_or_supplier`, requested_demo/opened_demo true, weekly mismatch 0.
+- L3: Work-unit commit `6c03fef`. Independent verify pass (no blockers). Not pushed.
