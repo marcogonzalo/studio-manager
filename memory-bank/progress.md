@@ -2,6 +2,8 @@
 
 **Estado actual y WIP:** ver `activeContext.md`. Este archivo es un resumen de lo completado y pendiente.
 
+- **Rama feat/funnel-users-pseudo:** Pseudonymous `funnel_users_pseudo` / `funnel_leads_pseudo` for activation agents (random mapping tables, SECURITY DEFINER triggers, date-only output, `stuck_on` incl. `expired`, `requested_demo`/`opened_demo`, role `analytics_readonly`). Docs + acceptance SQL. Does not change `funnel_users` / `leads_users` / weekly RPC body. Full verify: lint OK (pre-existing warns), typecheck OK (after clearing stale `.next`), tests + build OK in Docker test profile; local knip OOM in 4g test container (oxc ArrayBuffer) — CI knip is source of truth for unused exports (SQL/docs-only diff).
+
 - **Rama feat/budget-group-products-by-supplier (issue #116):** Toggle interno Espacio/Proveedor en `ProjectBudget` (no PDF/vista pública). Helpers `groupItemsBySupplierThenCreatedAt` + `spaceId`/`supplierId` explícitos; `AddItemDialog` pre-rellena `supplierId`; selector con `TabsList`/`TabsTrigger` (contraste dark mode). Tests unitarios + UI. Full verify: Docker test profile lint + typecheck + knip + tests + build.
 
 - **Rama feat/account-logo-budget-pdf-96-97 (issues #96 + #97):** Logo de empresa en Personalización (Pro/Studio). Upload B2 PNG + `account_settings.public_logo_url`/`public_logo_asset_id`. PDF + vista pública: cabecera logo + `public_name` solo si plan `plus`/`full` (`resolveClientFacingPublicProfile` + RPC `get_project_share_by_token` con `account_branding`). Downgrade a Base no aplica marca almacenada. Full verify branding unit tests; prior full Docker suite on logo upload slice.
