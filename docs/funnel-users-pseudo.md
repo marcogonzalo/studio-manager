@@ -34,6 +34,12 @@ Response: `{ "resource": "users", "rows": [ ... ] }`
 | `ANALYTICS_DATABASE_URL` | Postgres URI as `analytics_user` (pooler OK) |
 | `ANALYTICS_AGENT_KEY`    | Long random secret for the agent only        |
 
+**Pooler username:** on Supabase pooler hosts (`*.pooler.supabase.com`) the user must include the project ref:
+
+`postgresql://analytics_user.<PROJECT_REF>:PASSWORD@aws-….pooler.supabase.com:5432/postgres`
+
+Bare `analytics_user` → `FATAL: no tenant identifier provided` → API `500`.
+
 Never put `service_role` or `ANALYTICS_DATABASE_URL` in the agent. Rotate the agent key if leaked.
 
 ## Marco: create the login user (outside migration)
