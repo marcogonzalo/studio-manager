@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const end = vi.fn(async () => undefined);
 const sqlMock = Object.assign(
-  vi.fn(async () => [{ ok: true }]),
+  vi.fn(async (): Promise<Record<string, unknown>[]> => [{ ok: true }]),
   {
     end,
   }
