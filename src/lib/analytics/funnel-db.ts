@@ -26,6 +26,8 @@ export async function queryFunnelResource(
     connect_timeout: 10,
     // Transaction pooler / PgBouncer: disable prepared statements
     prepare: false,
+    // Supabase requires TLS; without this, Vercel often fails at connect
+    ssl: "require",
   });
 
   try {

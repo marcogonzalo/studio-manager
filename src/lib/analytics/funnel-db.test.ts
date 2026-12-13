@@ -47,7 +47,7 @@ describe("queryFunnelResource", () => {
     expect(rows).toEqual([{ pseudo_id: "1" }]);
     expect(postgres).toHaveBeenCalledWith(
       process.env.ANALYTICS_DATABASE_URL,
-      expect.objectContaining({ max: 1, prepare: false })
+      expect.objectContaining({ max: 1, prepare: false, ssl: "require" })
     );
     expect(end).toHaveBeenCalled();
   });
