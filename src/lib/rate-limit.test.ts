@@ -23,6 +23,9 @@ describe("getRouteGroup", () => {
   it("returns plan for /api/plan/notify-interest", () => {
     expect(getRouteGroup("/api/plan/notify-interest")).toBe("plan");
   });
+  it("returns analytics for /api/analytics/funnel", () => {
+    expect(getRouteGroup("/api/analytics/funnel")).toBe("analytics");
+  });
   it("returns account-delete for /api/account/delete", () => {
     expect(getRouteGroup("/api/account/delete")).toBe("account-delete");
   });
