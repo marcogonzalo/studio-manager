@@ -12,7 +12,13 @@ export const RATE_LIMIT_MESSAGE = getRateLimitMessage("es");
 const WINDOW_MS = 60_000;
 
 type RouteGroup =
-  "auth" | "upload" | "account-delete" | "contact" | "plan" | "view-project";
+  | "auth"
+  | "upload"
+  | "account-delete"
+  | "contact"
+  | "plan"
+  | "view-project"
+  | "analytics";
 
 const LIMITS: Record<RouteGroup, number> = {
   auth: 10,
@@ -21,6 +27,7 @@ const LIMITS: Record<RouteGroup, number> = {
   contact: 5,
   plan: 10,
   "view-project": 120,
+  analytics: 30,
 };
 
 interface Entry {
@@ -81,6 +88,7 @@ export function getRouteGroup(
   if (pathname.startsWith("/api/auth")) return "auth";
   if (pathname.startsWith("/api/upload")) return "upload";
   if (pathname.startsWith("/api/plan")) return "plan";
+  if (pathname.startsWith("/api/analytics")) return "analytics";
   if (pathname === "/api/account/delete") return "account-delete";
   if (pathname === "/contact" && method === "POST") return "contact";
   if (pathname.startsWith("/view-project/")) return "view-project";
