@@ -64,7 +64,8 @@ export async function GET(request: NextRequest) {
         { status: 503, headers: { "Cache-Control": "private, no-store" } }
       );
     }
-    reportError(error);
+    // Logs go to Vercel function output (code + message). Never echo URL/password to client.
+    reportError(error, "api/analytics/funnel");
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500, headers: { "Cache-Control": "private, no-store" } }
