@@ -51,6 +51,12 @@ Set in Vercel **Production** (and Preview if you want Preview debugging). Withou
 | `login`                     | `pushLogin`                   | Funnel helper (prefer `login_confirmed`)                                     |
 | `login_confirmed`           | `pushLoginConfirmed`          | Magic-link login confirmation                                                |
 | `consent_update`            | consent module                | Cookie preference change                                                     |
+| `project_created`           | `pushProjectCreated`          | User creates project (`is_first` boolean, `plan_code`; no PII/ids)           |
+| `sample_reopened`           | `pushSampleReopened`          | User reopens sample project to active (no PII/ids)                           |
+| `budget_created`            | `pushBudgetCreated`           | Budget line/item added (`source`, `origin`; no PII/ids)                      |
+| `supplier_created`          | `pushSupplierCreated`         | Supplier created (no PII/ids)                                                |
+| `activation_7d`             | `pushActivation7d`            | Primary activation (once per user; metadata only, no PII/ids)                |
+| `activation_30d`            | `pushActivation30d`           | Fallback activation (optional; separate from primary)                        |
 
 App keeps `begin_checkout` on plan click (GA4 recommended). Do **not** map `begin_checkout` to signup in GTM.
 
@@ -76,8 +82,14 @@ Container: **GTM-5F6QXRQS**. Prefer **Custom Event** triggers on dataLayer names
 | GA4 - demo_access               | CE `demo_access`                                   | Wire orphan trigger                                                    |
 | GA4 - page_view (SPA)           | CE `page_view`                                     | Only if Google Tag auto page views are off                             |
 | (optional) consent              | CE `consent_update`                                | App does **not** send `cookie_consent` as event name                   |
+| GA4 - project_created           | CE `project_created`                               | Activation funnel: params `is_first`, `plan_code`                      |
+| GA4 - sample_reopened           | CE `sample_reopened`                               | Activation funnel: param `plan_code`                                   |
+| GA4 - budget_created            | CE `budget_created`                                | Activation funnel: params `source`, `origin`                           |
+| GA4 - supplier_created          | CE `supplier_created`                              | Activation funnel: param `plan_code`                                   |
+| GA4 - activation_7d             | CE `activation_7d`                                 | Key event: primary activation (once per user)                          |
+| GA4 - activation_30d (optional) | CE `activation_30d`                                | Fallback activation (separate from primary)                            |
 
-**Data Layer Variables:** `plan_code`, `billing_period`, `method`, `lead_source`, `lead_status`, `plan_name`, `cta_location`, `cta_text`, `page_path`, `page_location`.
+**Data Layer Variables:** `plan_code`, `billing_period`, `method`, `lead_source`, `lead_status`, `plan_name`, `cta_location`, `cta_text`, `page_path`, `page_location`, `is_first`, `source`, `origin`, `activation_window_days`, `first_project_path`, `trigger`, `days_since_signup`.
 
 **DOM variable fix:** `DOM - Error text` selector → `.text-destructive` (not `-text-destructive`).
 
@@ -105,7 +117,8 @@ Do this in [tagmanager.google.com](https://tagmanager.google.com) → container 
 11. **GA4 DebugView** — Event names must not look like URLs.
 12. **Publish** — Version name `fix #181 dataLayer + i18n alignment`.
 13. **Vercel** — Confirm `NEXT_PUBLIC_GTM_ID=GTM-5F6QXRQS` on Production; redeploy if changed.
-14. Comment on [#181](https://github.com/marcogonzalo/studio-manager/issues/181) with published version id.
+14. **Activation events** — Add CE triggers and GA4 tags for `project_created`, `sample_reopened`, `budget_created`, `supplier_created`, `activation_7d` (and optional `activation_30d`). Create DLVs: `is_first`, `source`, `origin`, `activation_window_days`, `first_project_path`, `trigger`, `days_since_signup`. Mark `activation_7d` as a **key event** in GA4 Admin. Test in GTM Preview + GA4 DebugView: events arrive without `project_id`, `user_id`, `supplier_id`, `email`, or `client_id`. Reject cookies → no GTM load, no events.
+15. Comment on [#181](https://github.com/marcogonzalo/studio-manager/issues/181) with published version id.
 
 ## 6. Auth and confirmation
 
@@ -128,6 +141,9 @@ Mark as conversions (Admin → Events):
 - `begin_checkout` (plan intent — not signup)
 - `contact`
 - `generate_lead` (optional; filter by `lead_source`)
+- **`activation_7d`** (primary activation — mark as **key event**)
+
+Funnel events (`project_created`, `budget_created`, `supplier_created`, `sample_reopened`) may be tracked as funnel steps but should **not** be marked as the primary conversion. `activation_30d` (fallback) is a separate distinct event and should not be merged with `activation_7d`.
 
 ## 9. GDPR / Consent Mode v2
 
