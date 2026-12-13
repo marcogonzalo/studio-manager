@@ -18,9 +18,27 @@ Pseudonymous per-user and per-lead funnel surfaces for activation agents. **No**
 
 Agents must **not** receive credentials that can `SELECT` `funnel_users`, `leads_users`, `leads`, `profiles`, `user_events`, `funnel_user_pseudonyms`, or `funnel_lead_pseudonyms`.
 
+## HTTPS gate (recommended for agents)
+
+Many networks block outbound Postgres. Prefer the Veta App Router endpoint — agent uses HTTPS + a separate key; the DB URL never leaves the server.
+
+```http
+GET /api/analytics/funnel?resource=users|leads|weekly
+Authorization: Bearer <ANALYTICS_AGENT_KEY>
+```
+
+Response: `{ "resource": "users", "rows": [ ... ] }`
+
+| Env (Vercel)             | Purpose                                      |
+| ------------------------ | -------------------------------------------- |
+| `ANALYTICS_DATABASE_URL` | Postgres URI as `analytics_user` (pooler OK) |
+| `ANALYTICS_AGENT_KEY`    | Long random secret for the agent only        |
+
+Never put `service_role` or `ANALYTICS_DATABASE_URL` in the agent. Rotate the agent key if leaked.
+
 ## Marco: create the login user (outside migration)
 
-`analytics_readonly` is a **NOLOGIN** group role. Session GUCs set on it do **not** apply to members. Create the login user yourself:
+`analytics_readonly` is a **NOLOGIN** group role. Session GUCs set on it do **not** apply to members. Create the login user yourself (used by Vercel via `ANALYTICS_DATABASE_URL`):
 
 ```sql
 create user analytics_user with password '...'; -- store in a secret manager
@@ -32,7 +50,7 @@ alter role analytics_user set statement_timeout = '5s';
 Notes:
 
 - `default_transaction_read_only` is a session guardrail; a client can still `SET default_transaction_read_only = off`. **Grants** are the real boundary.
-- Connect the agent runtime only with `analytics_user` (or equivalent), never `service_role`.
+- Prefer the HTTPS gate above. If connecting with `psql`/BI, use `analytics_user` — never `service_role`.
 
 ## Verification Steps
 
