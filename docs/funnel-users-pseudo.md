@@ -223,6 +223,33 @@ where stuck_on = 'expired'
 -- Expected: 0
 ```
 
+### 10. Sample project does not inflate `has_project` / `has_budget_or_supplier`
+
+Fresh signups get one `projects.is_sample = true` row (plus seed budgets/suppliers). Those must not flip the structural flags. `activated_7d` stays false until real events fire.
+
+```sql
+-- service_role: users who only have sample project(s)
+select
+  f.user_id,
+  f.has_project,
+  f.has_budget_or_supplier,
+  f.activated_7d,
+  (
+    select count(*) from public.projects pr
+    where pr.user_id = f.user_id and pr.is_sample = false
+  ) as real_projects
+from public.funnel_users f
+where exists (
+  select 1 from public.projects pr
+  where pr.user_id = f.user_id and pr.is_sample = true
+)
+and not exists (
+  select 1 from public.projects pr
+  where pr.user_id = f.user_id and pr.is_sample = false
+);
+-- Expected: has_project = false, has_budget_or_supplier = false, activated_7d = false
+```
+
 ## Column reference
 
 ### `funnel_users_pseudo`
@@ -234,7 +261,7 @@ where stuck_on = 'expired'
 - `stuck_on`: `null` | `primary_no_project` | `primary_no_budget_or_supplier` | `fallback` | `expired`
 - `requested_demo`, `opened_demo` (lead match by email; email never leaves the view)
 
-**Note:** Seeded sample projects create `has_project = true` without `user_events`. Until `sample_reopened` (or `project_created`) fires, `stuck_on` can still be `primary_no_project`.
+**Note:** Signup sample projects (`projects.is_sample = true`) do **not** set `has_project` / `has_budget_or_supplier`. Those flags only count non-sample projects (and budgets / suppliers used on them). `activated_7d` / `stuck_on` stay event-based (`project_created` / `sample_reopened` / `budget_created` / `supplier_created`); seed still emits no events.
 
 ### `funnel_leads_pseudo`
 
