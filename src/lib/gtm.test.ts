@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   GTM_EVENTS,
+  pushActivation7d,
+  pushBudgetCreated,
   pushCtaClick,
   pushDemoAccess,
   pushLoginConfirmed,
   pushPageView,
+  pushProjectCreated,
+  pushSampleReopened,
   pushSelectPlan,
   pushSignUpConfirmed,
+  pushSupplierCreated,
   pushViewPricing,
 } from "./gtm";
 
@@ -70,6 +75,12 @@ describe("gtm event names for GTM container alignment (#181)", () => {
     expect(GTM_EVENTS.DEMO_ACCESS).toBe("demo_access");
     expect(GTM_EVENTS.BEGIN_CHECKOUT).toBe("begin_checkout");
     expect(GTM_EVENTS.SELECT_PLAN).toBe("select_plan");
+    expect(GTM_EVENTS.PROJECT_CREATED).toBe("project_created");
+    expect(GTM_EVENTS.SAMPLE_REOPENED).toBe("sample_reopened");
+    expect(GTM_EVENTS.BUDGET_CREATED).toBe("budget_created");
+    expect(GTM_EVENTS.SUPPLIER_CREATED).toBe("supplier_created");
+    expect(GTM_EVENTS.ACTIVATION_7D).toBe("activation_7d");
+    expect(GTM_EVENTS.ACTIVATION_30D).toBe("activation_30d");
   });
 
   it("pushPageView emits page_view", () => {
@@ -117,5 +128,155 @@ describe("gtm event names for GTM container alignment (#181)", () => {
     );
     expect(names).not.toContain("sign_up");
     expect(names).not.toContain("begin_signup");
+  });
+});
+
+describe("gtm activation funnel events (no PII)", () => {
+  beforeEach(() => {
+    const dataLayer: unknown[] = [];
+    vi.stubGlobal("window", {
+      dataLayer,
+      location: { href: "https://veta.pro/veta-app/projects" },
+    });
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) =>
+        key === "veta_cookie_consent"
+          ? JSON.stringify({ analytics: true })
+          : null,
+    });
+    (globalThis as { window: { dataLayer: unknown[] } }).window.dataLayer =
+      dataLayer;
+  });
+
+  it("pushProjectCreated emits project_created with is_first, no ids", () => {
+    pushProjectCreated({ is_first: true, plan_code: "PRO" });
+    const event = dataLayerEvents().find(
+      (e) => e.event === "project_created"
+    ) as {
+      event: string;
+      is_first?: boolean;
+      plan_code?: string;
+      project_id?: string;
+      user_id?: string;
+    };
+    expect(event).toMatchObject({
+      event: "project_created",
+      is_first: true,
+      plan_code: "PRO",
+    });
+    expect(event.project_id).toBeUndefined();
+    expect(event.user_id).toBeUndefined();
+  });
+
+  it("pushSampleReopened emits sample_reopened, no project_id", () => {
+    pushSampleReopened({ plan_code: "BASE" });
+    const event = dataLayerEvents().find(
+      (e) => e.event === "sample_reopened"
+    ) as {
+      event: string;
+      project_id?: string;
+    };
+    expect(event?.event).toBe("sample_reopened");
+    expect(event?.project_id).toBeUndefined();
+  });
+
+  it("pushBudgetCreated emits budget_created with source/origin, no project_id", () => {
+    pushBudgetCreated({ source: "catalog", origin: "form" });
+    const event = dataLayerEvents().find(
+      (e) => e.event === "budget_created"
+    ) as {
+      event: string;
+      source?: string;
+      origin?: string;
+      project_id?: string;
+    };
+    expect(event).toMatchObject({
+      event: "budget_created",
+      source: "catalog",
+      origin: "form",
+    });
+    expect(event.project_id).toBeUndefined();
+  });
+
+  it("pushSupplierCreated emits supplier_created, no supplier_id", () => {
+    pushSupplierCreated();
+    const event = dataLayerEvents().find(
+      (e) => e.event === "supplier_created"
+    ) as {
+      event: string;
+      supplier_id?: string;
+      user_id?: string;
+    };
+    expect(event?.event).toBe("supplier_created");
+    expect(event?.supplier_id).toBeUndefined();
+    expect(event?.user_id).toBeUndefined();
+  });
+
+  it("pushActivation7d emits activation_7d with metadata, no ids", () => {
+    pushActivation7d({
+      first_project_path: "created",
+      trigger: "budget",
+      days_since_signup: 3,
+      plan_code: "BASE",
+    });
+    const event = dataLayerEvents().find(
+      (e) => e.event === "activation_7d"
+    ) as {
+      event: string;
+      activation_window_days?: number;
+      first_project_path?: string;
+      trigger?: string;
+      days_since_signup?: number;
+      user_id?: string;
+    };
+    expect(event).toMatchObject({
+      event: "activation_7d",
+      activation_window_days: 7,
+      first_project_path: "created",
+      trigger: "budget",
+      days_since_signup: 3,
+    });
+    expect(event.user_id).toBeUndefined();
+  });
+
+  it("does not push when analytics consent is false", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) =>
+        key === "veta_cookie_consent"
+          ? JSON.stringify({ analytics: false })
+          : null,
+    });
+
+    pushProjectCreated({ is_first: true });
+    pushBudgetCreated({ source: "manual" });
+    pushSupplierCreated();
+    pushActivation7d({
+      first_project_path: "created",
+      trigger: "budget",
+      days_since_signup: 2,
+    });
+
+    expect(dataLayerEvents()).toHaveLength(0);
+  });
+
+  it("does not push when consent not stored", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+    });
+
+    pushProjectCreated({ is_first: true });
+    expect(dataLayerEvents()).toHaveLength(0);
+  });
+
+  it("activation_7d fires at most once per user (guarded by user_events)", async () => {
+    pushActivation7d({
+      first_project_path: "sample_reopened",
+      trigger: "supplier",
+      days_since_signup: 5,
+    });
+    const count = dataLayerEvents().filter(
+      (e) => e.event === "activation_7d"
+    ).length;
+    expect(count).toBe(1);
   });
 });

@@ -42,7 +42,9 @@ export type UserEvent =
   | "defaults_configured"
   | "account_profile_completed"
   | "onboarding_dismissed"
-  | "onboarding_restored";
+  | "onboarding_restored"
+  /** Activation funnel (primary 7d) */
+  | "activation_7d";
 
 export type TrackEventOptions = {
   userId: string;

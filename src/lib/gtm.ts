@@ -45,6 +45,15 @@ export const GTM_EVENTS = {
   VIEW_SECTION: "view_section",
   /** Custom: usuario accedió a la demo (entró tras magic link demo) */
   DEMO_ACCESS: "demo_access",
+  /** Custom: activation funnel events (no PII) */
+  PROJECT_CREATED: "project_created",
+  SAMPLE_REOPENED: "sample_reopened",
+  BUDGET_CREATED: "budget_created",
+  SUPPLIER_CREATED: "supplier_created",
+  /** Primary activation (7-day window) */
+  ACTIVATION_7D: "activation_7d",
+  /** Fallback activation (30-day window, separate from primary) */
+  ACTIVATION_30D: "activation_30d",
 } as const;
 
 export type PlanCode = "BASE" | "PRO" | "STUDIO";
@@ -141,6 +150,43 @@ export interface DataLayerLogin {
   method?: string;
 }
 
+/** Activation funnel events (no PII / resource ids) */
+export interface DataLayerProjectCreated {
+  event: typeof GTM_EVENTS.PROJECT_CREATED;
+  is_first: boolean;
+  plan_code?: PlanCode;
+}
+
+export interface DataLayerSampleReopened {
+  event: typeof GTM_EVENTS.SAMPLE_REOPENED;
+  plan_code?: PlanCode;
+}
+
+export interface DataLayerBudgetCreated {
+  event: typeof GTM_EVENTS.BUDGET_CREATED;
+  source?: "manual" | "catalog";
+  origin?: "form" | "repeat" | "space_add" | "duplicate";
+}
+
+export interface DataLayerSupplierCreated {
+  event: typeof GTM_EVENTS.SUPPLIER_CREATED;
+  plan_code?: PlanCode;
+}
+
+export interface DataLayerActivation7d {
+  event: typeof GTM_EVENTS.ACTIVATION_7D;
+  activation_window_days: 7;
+  first_project_path: "created" | "sample_reopened";
+  trigger: "budget" | "supplier";
+  days_since_signup: number;
+  plan_code?: PlanCode;
+}
+
+export interface DataLayerActivation30d {
+  event: typeof GTM_EVENTS.ACTIVATION_30D;
+  activation_window_days: 30;
+}
+
 export type DataLayerEvent =
   | DataLayerPageView
   | DataLayerViewItemList
@@ -153,6 +199,12 @@ export type DataLayerEvent =
   | DataLayerViewSection
   | DataLayerSignUp
   | DataLayerLogin
+  | DataLayerProjectCreated
+  | DataLayerSampleReopened
+  | DataLayerBudgetCreated
+  | DataLayerSupplierCreated
+  | DataLayerActivation7d
+  | DataLayerActivation30d
   | { event: string; [key: string]: unknown };
 
 declare global {
@@ -342,5 +394,100 @@ export function pushDemoAccess(): void {
     event: GTM_EVENTS.DEMO_ACCESS,
     page_location:
       typeof window !== "undefined" ? window.location.href : undefined,
+  });
+}
+
+/**
+ * Activation funnel helpers (no PII / resource ids).
+ * Check consent before pushing — load from consent module to avoid circular import.
+ */
+
+function hasAnalyticsConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const stored = localStorage.getItem("veta_cookie_consent");
+    if (!stored) return false;
+    const parsed = JSON.parse(stored) as { analytics?: boolean };
+    return Boolean(parsed.analytics);
+  } catch {
+    return false;
+  }
+}
+
+/** Push project_created when user creates their first or subsequent project. No project_id. */
+export function pushProjectCreated(params: {
+  is_first: boolean;
+  plan_code?: PlanCode;
+}): void {
+  if (!hasAnalyticsConsent()) return;
+  pushToDataLayer({
+    event: GTM_EVENTS.PROJECT_CREATED,
+    is_first: params.is_first,
+    ...(params.plan_code && { plan_code: params.plan_code }),
+  });
+}
+
+/** Push sample_reopened when user reopens the sample project to active. No project_id. */
+export function pushSampleReopened(params?: { plan_code?: PlanCode }): void {
+  if (!hasAnalyticsConsent()) return;
+  pushToDataLayer({
+    event: GTM_EVENTS.SAMPLE_REOPENED,
+    ...(params?.plan_code && { plan_code: params.plan_code }),
+  });
+}
+
+/** Push budget_created when user adds a budget line or catalog item. No project_id. */
+export function pushBudgetCreated(params?: {
+  source?: "manual" | "catalog";
+  origin?: "form" | "repeat" | "space_add" | "duplicate";
+}): void {
+  if (!hasAnalyticsConsent()) return;
+  pushToDataLayer({
+    event: GTM_EVENTS.BUDGET_CREATED,
+    ...(params?.source && { source: params.source }),
+    ...(params?.origin && { origin: params.origin }),
+  });
+}
+
+/** Push supplier_created when user creates a supplier. No supplier_id. */
+export function pushSupplierCreated(params?: { plan_code?: PlanCode }): void {
+  if (!hasAnalyticsConsent()) return;
+  pushToDataLayer({
+    event: GTM_EVENTS.SUPPLIER_CREATED,
+    ...(params?.plan_code && { plan_code: params.plan_code }),
+  });
+}
+
+/**
+ * Push activation_7d once when primary criterion is met:
+ * project_created (or sample_reopened) + budget_created/supplier_created, both within 7 days of signup.
+ * No user_id, no resource ids.
+ */
+export function pushActivation7d(params: {
+  first_project_path: "created" | "sample_reopened";
+  trigger: "budget" | "supplier";
+  days_since_signup: number;
+  plan_code?: PlanCode;
+}): void {
+  if (!hasAnalyticsConsent()) return;
+  pushToDataLayer({
+    event: GTM_EVENTS.ACTIVATION_7D,
+    activation_window_days: 7,
+    first_project_path: params.first_project_path,
+    trigger: params.trigger,
+    days_since_signup: params.days_since_signup,
+    ...(params.plan_code && { plan_code: params.plan_code }),
+  });
+}
+
+/**
+ * Push activation_30d (fallback) once when secondary criterion is met:
+ * 2+ sessions + 1+ project_updated within 30 days. Separate from primary.
+ */
+export function pushActivation30d(): void {
+  if (!hasAnalyticsConsent()) return;
+  pushToDataLayer({
+    event: GTM_EVENTS.ACTIVATION_30D,
+    activation_window_days: 30,
   });
 }

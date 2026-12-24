@@ -44,6 +44,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { trackUserEvent } from "@/app/actions/track-event";
+import { pushProjectCreated, pushSampleReopened } from "@/lib/gtm";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
@@ -396,6 +397,7 @@ export function ProjectDialog({
           void trackUserEvent("sample_reopened", {
             project_id: project.id,
           });
+          pushSampleReopened();
         }
 
         if (nextClientId && nextClientId !== previousClientId) {
@@ -422,6 +424,17 @@ export function ProjectDialog({
 
         void trackUserEvent("project_created", {
           project_id: created.id,
+        });
+
+        const { count: projectCount } = await supabase
+          .from("user_events")
+          .select("*", { count: "exact", head: true })
+          .eq("user_id", user?.id ?? "")
+          .in("event", ["project_created", "sample_reopened"]);
+
+        const isFirst = (projectCount ?? 0) === 0;
+        pushProjectCreated({
+          is_first: isFirst,
         });
 
         if (nextClientId) {

@@ -67,6 +67,10 @@ vi.mock("@/app/actions/track-event", () => ({
   trackUserEvent: (...args: unknown[]) => mockTrackUserEvent(...args),
 }));
 
+vi.mock("@/app/actions/check-activation", () => ({
+  checkActivation7d: vi.fn(),
+}));
+
 describe("BudgetLineDialog", () => {
   beforeAll(() => {
     class ResizeObserverMock {
